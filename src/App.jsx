@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button.jsx'
 import { Card, CardContent } from '@/components/ui/card.jsx'
 import { Badge } from '@/components/ui/badge.jsx'
-import { Heart, ShoppingCart, Search, Menu, Star, User } from 'lucide-react'
+import { Heart, ShoppingCart, Search, Menu, Star, User, X } from 'lucide-react'
 import './App.css'
 
 // Import product images
@@ -13,8 +13,9 @@ import productSweatshirtRose from './assets/product_sweatshirt_rose.png'
 import heroLifestyle from './assets/hero_lifestyle.png'
 
 function App() {
-  const [cartItems, setCartItems] = useState(0)
+  const [cartItems, setCartItems] = useState([]) // Stores product objects
   const [wishlistItems, setWishlistItems] = useState([])
+  const [showCart, setShowCart] = useState(false) // Controls cart overlay visibility
 
   const products = [
     {
@@ -68,8 +69,20 @@ function App() {
   ]
 
   const addToCart = (productId) => {
-    setCartItems(prev => prev + 1)
-  }
+    const productToAdd = products.find(p => p.id === productId);
+    if (productToAdd) {
+      setCartItems(prev => {
+        const existingItem = prev.find(item => item.id === productId);
+        if (existingItem) {
+          return prev.map(item => 
+            item.id === productId ? { ...item, quantity: item.quantity + 1 } : item
+          );
+        } else {
+          return [...prev, { ...productToAdd, quantity: 1 }];
+        }
+      });
+    }
+  };
 
   const toggleWishlist = (productId) => {
     setWishlistItems(prev => 
@@ -78,6 +91,9 @@ function App() {
         : [...prev, productId]
     )
   }
+
+  const totalCartItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartSubtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0).toFixed(2);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-rose-50">
@@ -108,11 +124,11 @@ function App() {
             <Button variant="ghost" size="sm">
               <User className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="sm" className="relative">
+            <Button variant="ghost" size="sm" className="relative" onClick={() => setShowCart(true)}>
               <ShoppingCart className="h-5 w-5" />
-              {cartItems > 0 && (
+              {totalCartItems > 0 && (
                 <Badge className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs bg-primary">
-                  {cartItems}
+                  {totalCartItems}
                 </Badge>
               )}
             </Button>
@@ -336,9 +352,51 @@ function App() {
           </div>
         </div>
       </footer>
+
+      {/* Cart Overlay */}
+      {showCart && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-end">
+          <div className="bg-white w-full max-w-md h-full shadow-lg p-6 flex flex-col">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="font-playfair text-2xl font-bold text-gray-800">Your Cart</h3>
+              <Button variant="ghost" size="sm" onClick={() => setShowCart(false)}>
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            {cartItems.length === 0 ? (
+              <p className="font-inter text-gray-600">Your cart is empty.</p>
+            ) : (
+              <div className="flex-1 overflow-y-auto space-y-4">
+                {cartItems.map(item => (
+                  <div key={item.id} className="flex items-center space-x-4">
+                    <img src={item.image} alt={item.name} className="w-20 h-20 object-cover rounded-md border border-gray-200" />
+                    <div className="flex-1">
+                      <h4 className="font-poppins font-medium text-gray-800">{item.name}</h4>
+                      <p className="font-inter text-sm text-gray-600">Quantity: {item.quantity}</p>
+                      <p className="font-poppins font-bold text-primary">${(item.price * item.quantity).toFixed(2)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cartItems.length > 0 && (
+              <div className="border-t border-gray-200 pt-4 mt-4">
+                <div className="flex justify-between items-center mb-4">
+                  <span className="font-poppins text-lg font-bold">Subtotal:</span>
+                  <span className="font-poppins text-lg font-bold text-primary">${cartSubtotal}</span>
+                </div>
+                <Button className="w-full btn-primary py-3 text-lg font-poppins">
+                  Proceed to Checkout
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 export default App
-
